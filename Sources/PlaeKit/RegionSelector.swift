@@ -66,6 +66,9 @@ private final class SelectionView: NSView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    // ให้คลิกแรกบนหน้าต่างที่ยังไม่เป็น key (จออื่นใน multi-monitor) ถึง mouseDown ทันที
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: .crosshair)
     }
