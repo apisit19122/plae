@@ -1,0 +1,153 @@
+import AppKit
+
+@MainActor
+public final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem?
+    private let settings = SettingsStore()
+    private lazy var translator: Translator = OpenRouterTranslator(settings: settings)
+    private let capturer = ScreenCapturer()
+    private let hotkey = HotkeyManager()
+    private var regionSelector: RegionSelector?
+    private var panel: ResultPanel?
+    private var streamTask: Task<Void, Never>?
+    private var lastCapture: Data?
+
+    public func applicationDidFinishLaunching(_ notification: Notification) {
+        setupStatusItem()
+        hotkey.onPress = { [weak self] in self?.startTranslation() }
+        registerHotkey()
+        print("Plae พร้อมใช้งาน — กด \(currentPreset().title) เพื่อแปลจากหน้าจอ")
+    }
+
+    private func currentPreset() -> HotkeyPreset {
+        HotkeyPresets.preset(id: settings.hotkeyPresetID)
+    }
+
+    private func registerHotkey() {
+        hotkey.register(preset: currentPreset())
+    }
+
+    private func setupStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = NSImage(
+            systemSymbolName: "character.bubble", accessibilityDescription: "Plae")
+        let menu = NSMenu()
+        menu.addItem(NSMenuItem(
+            title: "แปลจากหน้าจอ (\(currentPreset().title))",
+            action: #selector(menuTranslate), keyEquivalent: ""))
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(
+            title: "ตั้งค่า…", action: #selector(menuOpenSettings), keyEquivalent: ""))
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(
+            title: "ออกจาก Plae", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        for menuItem in menu.items where menuItem.action != #selector(NSApplication.terminate(_:)) {
+            menuItem.target = self
+        }
+        item.menu = menu
+        statusItem = item
+    }
+
+    @objc private func menuTranslate() { startTranslation() }
+    @objc private func menuOpenSettings() { openSettings() }
+
+    // MARK: - Flow หลัก
+
+    private func startTranslation() {
+        // กันการกดคีย์ลัดซ้อนระหว่างที่ยังลากครอบพื้นที่ค้างอยู่ (ไม่งั้น completion เก่าจะหลุดและ overlay ค้าง)
+        guard regionSelector == nil else { return }
+        guard settings.apiKey?.isEmpty == false else {
+            openSettings()
+            return
+        }
+        streamTask?.cancel()
+        panel?.close()
+        panel = nil
+        let selector = RegionSelector()
+        regionSelector = selector
+        selector.begin { [weak self] rect in
+            guard let self else { return }
+            self.regionSelector = nil
+            if let rect { self.beginTranslation(of: rect) }
+        }
+    }
+
+    private func beginTranslation(of rect: CGRect) {
+        let panel = ResultPanel()
+        panel.onRetry = { [weak self] in self?.retryLast(rect: rect) }
+        panel.show(for: rect)
+        self.panel = panel
+        streamTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let png = try await self.capturer.capture(globalRect: rect)
+                self.lastCapture = png
+                await self.stream(png: png)
+            } catch CaptureError.noPermission {
+                self.panel?.close()
+                self.showPermissionHelp()
+            } catch {
+                self.panel?.showError(error.localizedDescription)
+            }
+        }
+    }
+
+    private func retryLast(rect: CGRect) {
+        guard let png = lastCapture else { return }
+        panel?.show(for: rect)
+        streamTask?.cancel()
+        streamTask = Task { [weak self] in
+            await self?.stream(png: png)
+        }
+    }
+
+    private func stream(png: Data) async {
+        let gate = NoTextGate()
+        do {
+            for try await delta in translator.translate(
+                imagePNG: png, targetLanguage: settings.targetLanguage) {
+                if let text = gate.feed(delta) {
+                    panel?.setText(text)
+                }
+            }
+            switch gate.finish() {
+            case .noText:
+                panel?.showInfo("ไม่พบข้อความในภาพ")
+            case .text(let text):
+                panel?.setText(text)
+            }
+        } catch is CancellationError {
+            // ถูกยกเลิกเพราะเริ่มแปลรอบใหม่ — ไม่ต้องทำอะไร
+        } catch {
+            panel?.showError(error.localizedDescription)
+        }
+    }
+
+    // MARK: - Settings / permission
+
+    /// Task 13 จะแทนที่ด้วยหน้าต่างตั้งค่าจริง
+    func openSettings() {
+        let alert = NSAlert()
+        alert.messageText = "ยังไม่ได้ตั้งค่า API key"
+        alert.informativeText = """
+        หน้าต่างตั้งค่ากำลังจะตามมาใน task ถัดไป — ระหว่างนี้ใส่ key ผ่าน Terminal:
+        security add-generic-password -a apiKey -s com.oat.plae -w "sk-or-…"
+        """
+        alert.runModal()
+    }
+
+    private func showPermissionHelp() {
+        let alert = NSAlert()
+        alert.messageText = "Plae ต้องการสิทธิ์บันทึกหน้าจอ"
+        alert.informativeText = """
+        เปิด System Settings → Privacy & Security → Screen & System Audio Recording \
+        แล้วเปิดสิทธิ์ให้ Plae (หรือ Terminal ถ้ารันผ่าน swift run) จากนั้นเปิดแอปใหม่อีกครั้ง
+        """
+        alert.addButton(withTitle: "เปิด System Settings")
+        alert.addButton(withTitle: "ปิด")
+        if alert.runModal() == .alertFirstButtonReturn,
+           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}
