@@ -17,7 +17,7 @@
 
 ```bash
 ./scripts/bundle.sh
-mv dist/Plae.app /Applications/
+rm -rf /Applications/Plae.app && mv dist/Plae.app /Applications/
 open /Applications/Plae.app
 ```
 

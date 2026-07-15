@@ -85,8 +85,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func beginTranslation(of rect: CGRect) {
+        // กันปุ่มลองใหม่ส่งภาพเก่าข้ามรอบ
+        lastCapture = nil
         let panel = ResultPanel()
         panel.onRetry = { [weak self] in self?.retryLast(rect: rect) }
+        panel.onClose = { [weak self] in self?.streamTask?.cancel() }
         panel.show(for: rect)
         self.panel = panel
         streamTask = Task { [weak self] in
@@ -99,7 +102,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.panel?.close()
                 self.showPermissionHelp()
             } catch {
-                self.panel?.showError(error.localizedDescription)
+                // ยังไม่มี capture ที่ใช้ retry ได้ในขั้นนี้ ไม่ต้องแสดงปุ่มลองใหม่
+                self.panel?.showError(error.localizedDescription, canRetry: false)
             }
         }
     }

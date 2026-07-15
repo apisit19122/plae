@@ -3,6 +3,7 @@ import AppKit
 /// Panel ลอยแสดงคำแปลใต้ (หรือเหนือ) บริเวณที่ครอบ
 public final class ResultPanel: NSPanel {
     public var onRetry: (() -> Void)?
+    public var onClose: (() -> Void)?
 
     private let textLabel = NSTextField(wrappingLabelWithString: "")
     private let copyButton = NSButton(title: "คัดลอก", target: nil, action: #selector(copyTranslation))
@@ -77,11 +78,11 @@ public final class ResultPanel: NSPanel {
         relayout()
     }
 
-    public func showError(_ message: String) {
+    public func showError(_ message: String, canRetry: Bool = true) {
         translationText = ""
         textLabel.stringValue = "เกิดข้อผิดพลาด: \(message)"
         copyButton.isEnabled = false
-        retryButton.isHidden = false
+        retryButton.isHidden = !canRetry
         relayout()
     }
 
@@ -168,5 +169,9 @@ public final class ResultPanel: NSPanel {
     public override func close() {
         removeClickMonitors()
         super.close()
+        // กันยิงซ้ำถ้า close() ถูกเรียกมากกว่าหนึ่งครั้ง (เช่น Esc แล้วโดนปิดซ้ำจากโค้ด)
+        let callback = onClose
+        onClose = nil
+        callback?()
     }
 }
