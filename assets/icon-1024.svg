@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Plae app icon</title>
+  <desc id="desc">A blue to purple macOS-style icon with a text selection frame and a Thai translation speech bubble.</desc>
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2388F3"/>
+      <stop offset="0.5" stop-color="#4965E7"/>
+      <stop offset="1" stop-color="#6238C7"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.08" r="0.86">
+      <stop offset="0" stop-color="#9CD7FF" stop-opacity="0.35"/>
+      <stop offset="0.52" stop-color="#7FA9FF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#31136F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bubble" x1="0.16" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EAF1FF"/>
+    </linearGradient>
+    <filter id="bubbleShadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="25" stdDeviation="23" flood-color="#251064" flood-opacity="0.27"/>
+    </filter>
+  </defs>
+
+  <!-- Transparent outer margin follows the macOS icon-safe-area proportion. -->
+  <rect x="102" y="102" width="820" height="820" rx="184" fill="url(#surface)"/>
+  <rect x="102" y="102" width="820" height="820" rx="184" fill="url(#glow)"/>
+  <path d="M286 126H738C839 126 898 183 898 282" fill="none" stroke="#C9EAFF" stroke-opacity="0.34" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- Four robust corner marks evoke dragging a region on screen. -->
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="34" opacity="0.96">
+    <path d="M332 410V334H408"/>
+    <path d="M616 334H692V410"/>
+    <path d="M692 614V690H616"/>
+    <path d="M408 690H332V614"/>
+  </g>
+
+  <!-- The bubble is deliberately simple so it remains recognizable at small sizes. -->
+  <g filter="url(#bubbleShadow)">
+    <path d="M302 415C302 354 351 305 412 305H618C686 305 741 360 741 428V525C741 594 686 649 618 649H511L425 722C412 733 391 724 391 707V649C340 640 302 589 302 525Z" fill="url(#bubble)"/>
+  </g>
+
+  <!-- “A” is the source language; the large Thai character is the translated result. -->
+  <text x="394" y="435" fill="#6F53DB" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Arial, sans-serif" font-size="117" font-weight="800" letter-spacing="-8">A</text>
+  <path d="M510 453H625" stroke="#B9C6F4" stroke-width="18" stroke-linecap="round"/>
+  <path d="M601 423L632 453L601 483" fill="none" stroke="#7658DD" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="473" y="592" fill="#253F9F" font-family="Thonburi, 'Noto Sans Thai', 'Arial Unicode MS', sans-serif" font-size="256" font-weight="700">อ</text>
+</svg>
