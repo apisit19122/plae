@@ -11,6 +11,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: ResultPanel?
     private var streamTask: Task<Void, Never>?
     private var lastCapture: Data?
+    private lazy var settingsWindow: SettingsWindowController = {
+        let controller = SettingsWindowController(settings: settings)
+        controller.onSaved = { [weak self] in
+            self?.registerHotkey()
+            self?.rebuildStatusMenu()
+        }
+        return controller
+    }()
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
@@ -31,6 +39,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(
             systemSymbolName: "character.bubble", accessibilityDescription: "Plae")
+        statusItem = item
+        rebuildStatusMenu()
+    }
+
+    private func rebuildStatusMenu() {
         let menu = NSMenu()
         menu.addItem(NSMenuItem(
             title: "แปลจากหน้าจอ (\(currentPreset().title))",
@@ -44,8 +57,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         for menuItem in menu.items where menuItem.action != #selector(NSApplication.terminate(_:)) {
             menuItem.target = self
         }
-        item.menu = menu
-        statusItem = item
+        statusItem?.menu = menu
     }
 
     @objc private func menuTranslate() { startTranslation() }
@@ -125,15 +137,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Settings / permission
 
-    /// Task 13 จะแทนที่ด้วยหน้าต่างตั้งค่าจริง
     func openSettings() {
-        let alert = NSAlert()
-        alert.messageText = "ยังไม่ได้ตั้งค่า API key"
-        alert.informativeText = """
-        หน้าต่างตั้งค่ากำลังจะตามมาใน task ถัดไป — ระหว่างนี้ใส่ key ผ่าน Terminal:
-        security add-generic-password -a apiKey -s com.oat.plae -w "sk-or-…"
-        """
-        alert.runModal()
+        settingsWindow.show()
     }
 
     private func showPermissionHelp() {
