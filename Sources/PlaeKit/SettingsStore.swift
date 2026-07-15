@@ -34,11 +34,17 @@ public final class KeychainStore: KeychainStoring {
         delete(key)
         var query = baseQuery(key)
         query[kSecValueData as String] = Data(value.utf8)
-        SecItemAdd(query as CFDictionary, nil)
+        let status = SecItemAdd(query as CFDictionary, nil)
+        if status != errSecSuccess {
+            print("บันทึกค่า \(key) ลง Keychain ไม่สำเร็จ (status \(status))")
+        }
     }
 
     public func delete(_ key: String) {
-        SecItemDelete(baseQuery(key) as CFDictionary)
+        let status = SecItemDelete(baseQuery(key) as CFDictionary)
+        if status != errSecSuccess, status != errSecItemNotFound {
+            print("ลบค่า \(key) จาก Keychain ไม่สำเร็จ (status \(status))")
+        }
     }
 }
 
