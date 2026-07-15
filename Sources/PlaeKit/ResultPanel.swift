@@ -135,6 +135,8 @@ public final class ResultPanel: NSPanel {
     }
 
     private func installClickMonitors() {
+        // กัน monitor ซ้อนเมื่อ show ซ้ำ (เช่น retry บน panel ที่ยังเปิดอยู่)
+        removeClickMonitors()
         // คลิกในแอปอื่น
         globalClickMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown]
@@ -152,7 +154,7 @@ public final class ResultPanel: NSPanel {
         }
     }
 
-    public override func close() {
+    private func removeClickMonitors() {
         if let globalClickMonitor {
             NSEvent.removeMonitor(globalClickMonitor)
             self.globalClickMonitor = nil
@@ -161,6 +163,10 @@ public final class ResultPanel: NSPanel {
             NSEvent.removeMonitor(localClickMonitor)
             self.localClickMonitor = nil
         }
+    }
+
+    public override func close() {
+        removeClickMonitors()
         super.close()
     }
 }
