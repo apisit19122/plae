@@ -23,6 +23,22 @@ open /Applications/Plae.app
 
 รอบแรก macOS จะขอสิทธิ์ **Screen Recording** — เปิดให้แล้วเปิดแอปใหม่หนึ่งครั้ง
 
+## สร้าง .dmg สำหรับแจกคนอื่น
+
+```bash
+./scripts/make-dmg.sh   # ได้ dist/Plae-<เวอร์ชัน>.dmg
+```
+
+ใน dmg มี `Plae.app` + ทางลัดไป Applications + `วิธีติดตั้ง.txt` (ภาษาไทย) แนบไว้ครบ
+
+ข้อจำกัด: แอปเป็น **ad-hoc sign ไม่ได้ notarize** (ไม่มีบัญชี Apple Developer) — ผู้รับต้องเปิดครั้งแรกด้วย **คลิกขวา → Open** หรือถ้าโดนบล็อกว่า "damaged" ให้รัน:
+
+```bash
+xattr -d com.apple.quarantine /Applications/Plae.app
+```
+
+ผู้รับต้องมี OpenRouter API key ของตัวเอง (ใส่ในเมนู ตั้งค่า…) — รายละเอียดทั้งหมดอยู่ใน `วิธีติดตั้ง.txt` แล้ว
+
 ## พัฒนา
 
 ```bash
