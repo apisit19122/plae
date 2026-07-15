@@ -22,12 +22,29 @@ public enum CaptureError: LocalizedError {
 public final class ScreenCapturer {
     public init() {}
 
+    /// พื้นที่ของ rect (คืน 0 เมื่อ rect ว่าง/ไม่ตัดกัน)
+    private func area(_ rect: CGRect) -> CGFloat {
+        guard !rect.isEmpty else { return 0 }
+        return rect.width * rect.height
+    }
+
     /// จับภาพบริเวณ rect (พิกัด global AppKit) คืนเป็น PNG data
     public func capture(globalRect: CGRect) async throws -> Data {
-        guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(globalRect) }),
+        // เคส selection คร่อมสองจอ: เลือกจอที่ทับซ้อนกับ rect มากที่สุด
+        // (จอเดียวต่อการจับภาพ เพราะ SCScreenshotManager จับได้ทีละ display)
+        guard let screen = NSScreen.screens.max(by: {
+                  area($0.frame.intersection(globalRect))
+                      < area($1.frame.intersection(globalRect))
+              }),
+              screen.frame.intersects(globalRect),
               let displayID = screen.deviceDescription[
                   NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
         else { throw CaptureError.noScreen }
+
+        // Clamp rect ให้อยู่ในขอบเขตจอ กัน sourceRect ล้นออกนอก display
+        // (ถ้าล้น SCScreenshotManager อาจคืนภาพเปล่า/ผิดโดยไม่ throw)
+        let clampedRect = globalRect.intersection(screen.frame)
+        guard !clampedRect.isEmpty else { throw CaptureError.noScreen }
 
         let content: SCShareableContent
         do {
@@ -44,17 +61,17 @@ public final class ScreenCapturer {
         // AppKit origin ล่างซ้าย → ScreenCaptureKit origin บนซ้าย (relative กับจอ)
         let sf = screen.frame
         let sourceRect = CGRect(
-            x: globalRect.minX - sf.minX,
-            y: sf.maxY - globalRect.maxY,
-            width: globalRect.width,
-            height: globalRect.height)
+            x: clampedRect.minX - sf.minX,
+            y: sf.maxY - clampedRect.maxY,
+            width: clampedRect.width,
+            height: clampedRect.height)
 
         let filter = SCContentFilter(display: display, excludingWindows: [])
         let config = SCStreamConfiguration()
         config.sourceRect = sourceRect
         let scale = screen.backingScaleFactor
-        config.width = Int(globalRect.width * scale)
-        config.height = Int(globalRect.height * scale)
+        config.width = Int(clampedRect.width * scale)
+        config.height = Int(clampedRect.height * scale)
         config.showsCursor = false
 
         let cgImage = try await SCScreenshotManager.captureImage(
