@@ -3,7 +3,8 @@ import Foundation
 public final class OpenRouterTranslator: Translator {
     private let settings: SettingsStore
     private let session: URLSession
-    private let endpoint = URL(string: "https://openrouter.ai/api/v1/chat/completions")!
+    // 9Router proxy บนเครื่อง (OpenAI-compatible) — ชื่อ class ยังเป็น OpenRouter เพราะ format เดียวกัน
+    private let endpoint = URL(string: "http://127.0.0.1:20128/v1/chat/completions")!
 
     public init(settings: SettingsStore, session: URLSession = .shared) {
         self.settings = settings

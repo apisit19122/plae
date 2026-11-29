@@ -12,7 +12,7 @@ public enum TranslatorError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .missingAPIKey:
-            return "ยังไม่ได้ตั้งค่า API key — เปิดตั้งค่าแล้วใส่ OpenRouter API key ก่อนครับ"
+            return "ยังไม่ได้ตั้งค่า API key — เปิดตั้งค่าแล้วใส่ 9Router API key ก่อนครับ"
         case .httpError(let code):
             return "เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP \(code))"
         }

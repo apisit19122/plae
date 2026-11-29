@@ -23,7 +23,7 @@ final class SettingsStoreTests: XCTestCase {
 
     func testDefaults() {
         XCTAssertNil(store.apiKey)
-        XCTAssertEqual(store.model, "google/gemini-2.5-flash")
+        XCTAssertEqual(store.model, "ag/gemini-3.8-flash-low")
         XCTAssertEqual(store.targetLanguage, "ไทย")
         XCTAssertEqual(store.hotkeyPresetID, "opt-cmd-t")
     }

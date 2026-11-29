@@ -6,7 +6,7 @@ public final class SettingsWindowController: NSWindowController {
 
     private let settings: SettingsStore
     private let apiKeyField = NSSecureTextField()
-    private let modelField = NSTextField()
+    private let modelField = NSComboBox()
     private let languageField = NSTextField()
     private let hotkeyPopup = NSPopUpButton()
 
@@ -26,11 +26,16 @@ public final class SettingsWindowController: NSWindowController {
 
     private func buildUI() {
         guard let content = window?.contentView else { return }
-        addRow(to: content, label: "OpenRouter API key", field: apiKeyField, y: 160)
+        addRow(to: content, label: "9Router API key", field: apiKeyField, y: 160)
         addRow(to: content, label: "โมเดล", field: modelField, y: 120)
         addRow(to: content, label: "ภาษาปลายทาง", field: languageField, y: 80)
         addRow(to: content, label: "คีย์ลัด", field: hotkeyPopup, y: 40)
         hotkeyPopup.addItems(withTitles: HotkeyPresets.all.map(\.title))
+        modelField.numberOfVisibleItems = 15
+        // ใส่ key ใหม่แล้วออกจากช่อง → ดึงรายชื่อโมเดลใหม่
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(loadModels),
+            name: NSControl.textDidEndEditingNotification, object: apiKeyField)
 
         let saveButton = NSButton(title: "บันทึก", target: self, action: #selector(save))
         saveButton.bezelStyle = .rounded
@@ -48,12 +53,28 @@ public final class SettingsWindowController: NSWindowController {
         content.addSubview(field)
     }
 
+    /// ดึงรายชื่อโมเดลจาก 9Router มาใส่ dropdown — ดึงไม่ได้ก็ยังพิมพ์ชื่อโมเดลเองได้
+    @objc private func loadModels() {
+        let apiKey = apiKeyField.stringValue
+        guard !apiKey.isEmpty else { return }
+        Task { @MainActor in
+            do {
+                let models = try await ModelList.fetch(apiKey: apiKey)
+                self.modelField.removeAllItems()
+                self.modelField.addItems(withObjectValues: models)
+            } catch {
+                print("ดึงรายชื่อโมเดลจาก 9Router ไม่สำเร็จ: \(error.localizedDescription)")
+            }
+        }
+    }
+
     public func show() {
         apiKeyField.stringValue = settings.apiKey ?? ""
         modelField.stringValue = settings.model
         languageField.stringValue = settings.targetLanguage
         let index = HotkeyPresets.all.firstIndex { $0.id == settings.hotkeyPresetID } ?? 0
         hotkeyPopup.selectItem(at: index)
+        loadModels()
         NSApp.activate(ignoringOtherApps: true)
         window?.center()
         window?.makeKeyAndOrderFront(nil)
