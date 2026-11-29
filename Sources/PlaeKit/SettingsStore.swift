@@ -70,7 +70,7 @@ public final class SettingsStore {
     }
 
     public var model: String {
-        get { defaults.string(forKey: "model") ?? "google/gemini-2.5-flash" }
+        get { defaults.string(forKey: "model") ?? "ag/gemini-3.8-flash-low" }
         set { defaults.set(newValue, forKey: "model") }
     }
 
