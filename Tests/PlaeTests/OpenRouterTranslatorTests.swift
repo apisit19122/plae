@@ -57,6 +57,24 @@ final class OpenRouterTranslatorTests: XCTestCase {
         XCTAssertEqual(result, "สวัสดี")
     }
 
+    func testTextTranslationStreamsDeltasFromSSE() async throws {
+        settings.apiKey = "sk-or-test"
+        StubURLProtocol.statusCode = 200
+        StubURLProtocol.responseBody = Data("""
+        data: {"choices":[{"delta":{"content":"Hel"}}]}
+
+        data: {"choices":[{"delta":{"content":"lo"}}]}
+
+        data: [DONE]
+
+        """.utf8)
+        var result = ""
+        for try await delta in translator.translate(text: "สวัสดี", targetLanguage: "อังกฤษ") {
+            result += delta
+        }
+        XCTAssertEqual(result, "Hello")
+    }
+
     func testMissingAPIKeyThrows() async {
         settings.apiKey = nil
         do {
