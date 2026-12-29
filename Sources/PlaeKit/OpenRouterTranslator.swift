@@ -12,6 +12,20 @@ public final class OpenRouterTranslator: Translator {
     }
 
     public func translate(imagePNG: Data, targetLanguage: String) -> AsyncThrowingStream<String, Error> {
+        stream {
+            try OpenRouterRequestBuilder.buildBody(
+                model: self.settings.model, imagePNG: imagePNG, targetLanguage: targetLanguage)
+        }
+    }
+
+    public func translate(text: String, targetLanguage: String) -> AsyncThrowingStream<String, Error> {
+        stream {
+            try OpenRouterRequestBuilder.buildBody(
+                model: self.settings.model, text: text, targetLanguage: targetLanguage)
+        }
+    }
+
+    private func stream(body: @escaping () throws -> Data) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
@@ -23,8 +37,7 @@ public final class OpenRouterTranslator: Translator {
                     request.timeoutInterval = 60
                     request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
                     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                    request.httpBody = try OpenRouterRequestBuilder.buildBody(
-                        model: self.settings.model, imagePNG: imagePNG, targetLanguage: targetLanguage)
+                    request.httpBody = try body()
 
                     let (bytes, response) = try await self.session.bytes(for: request)
                     let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1

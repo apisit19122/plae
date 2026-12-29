@@ -19,8 +19,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         return controller
     }()
+    private lazy var textWindow = TextTranslateWindowController(translator: translator)
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = Self.makeMainMenu()
         setupStatusItem()
         hotkey.onPress = { [weak self] in self?.startTranslation() }
         registerHotkey()
@@ -33,6 +35,22 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func registerHotkey() {
         hotkey.register(preset: currentPreset())
+    }
+
+    /// แอป menu bar ไม่แสดงเมนูนี้ แต่ต้องมีไว้ให้คีย์ลัดแก้ไขข้อความ (⌘V ฯลฯ) ทำงานในช่องข้อความ
+    static func makeMainMenu() -> NSMenu {
+        let edit = NSMenu(title: "แก้ไข")
+        edit.addItem(withTitle: "เลิกทำ", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "ทำซ้ำ", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(withTitle: "ตัด", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "คัดลอก", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "วาง", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "เลือกทั้งหมด", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let editItem = NSMenuItem()
+        editItem.submenu = edit
+        let menu = NSMenu()
+        menu.addItem(editItem)
+        return menu
     }
 
     private func setupStatusItem() {
@@ -48,6 +66,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(
             title: "แปลจากหน้าจอ (\(currentPreset().title))",
             action: #selector(menuTranslate), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(
+            title: "แปลข้อความ…", action: #selector(menuTranslateText), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(
             title: "ตั้งค่า…", action: #selector(menuOpenSettings), keyEquivalent: ""))
@@ -61,6 +81,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func menuTranslate() { startTranslation() }
+    @objc private func menuTranslateText() {
+        guard settings.apiKey?.isEmpty == false else {
+            openSettings()
+            return
+        }
+        textWindow.show()
+    }
     @objc private func menuOpenSettings() { openSettings() }
 
     // MARK: - Flow หลัก

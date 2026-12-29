@@ -30,4 +30,17 @@ final class OpenRouterRequestBuilderTests: XCTestCase {
         let url = try XCTUnwrap(imageURL["url"] as? String)
         XCTAssertEqual(url, "data:image/png;base64,\(png.base64EncodedString())")
     }
+
+    func testTextBodySendsPromptAndTextAsSeparateParts() throws {
+        let body = try OpenRouterRequestBuilder.buildBody(
+            model: "m", text: "สวัสดี", targetLanguage: "อังกฤษ")
+        let json = try decode(body)
+        XCTAssertEqual(json["model"] as? String, "m")
+        XCTAssertEqual(json["stream"] as? Bool, true)
+        let messages = try XCTUnwrap(json["messages"] as? [[String: Any]])
+        let content = try XCTUnwrap(messages[0]["content"] as? [[String: Any]])
+        XCTAssertEqual(content.compactMap { $0["type"] as? String }, ["text", "text"])
+        XCTAssertTrue(try XCTUnwrap(content[0]["text"] as? String).contains("อังกฤษ"))
+        XCTAssertEqual(content[1]["text"] as? String, "สวัสดี")
+    }
 }
